@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HK WALLET - Secure Banking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f172a;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            box-shadow: 0 10px 30px -10px rgba(168, 85, 247, 0.5);
+        }
+
+        .hidden { display: none; }
+
+        input {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: white !important;
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Overlay -->
+    <div id="toast" class="fixed top-5 right-5 z-50 px-6 py-3 rounded-lg glass hidden transition-all duration-300"></div>
+
+    <!-- STARTING PAGE: REGISTRATION & LOGIN CHOICE -->
+    <section id="page-register" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="glass w-full max-w-md p-8 rounded-2xl shadow-2xl">
+            <h1 class="text-3xl font-bold text-center mb-2 text-indigo-400">HK WALLET</h1>
+            <p class="text-center text-gray-400 mb-8">Secure Digital Wallet System</p>
+            
+            <!-- Tabs for Login/Register -->
+            <div class="flex mb-6 bg-white/5 rounded-lg p-1">
+                <button onclick="toggleAuthMode('reg')" id="tab-reg" class="flex-1 py-2 rounded-md bg-indigo-600 font-semibold">Register</button>
+                <button onclick="toggleAuthMode('login')" id="tab-login" class="flex-1 py-2 rounded-md font-semibold">Login</button>
+            </div>
+
+            <!-- Registration Form -->
+            <div id="form-register" class="space-y-4">
+                <div>
+                    <label class="block text-sm mb-1">Full Name</label>
+                    <input type="text" id="reg-name" class="w-full p-3 rounded-lg outline-none focus:border-indigo-500" placeholder="Enter full name">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Phone Number</label>
+                    <input type="text" id="reg-phone" class="w-full p-3 rounded-lg outline-none focus:border-indigo-500" placeholder="07XXXXXXXX">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">NIC / ID Number</label>
+                    <input type="text" id="reg-nic" class="w-full p-3 rounded-lg outline-none focus:border-indigo-500" placeholder="Enter ID number">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Address</label>
+                    <input type="text" id="reg-address" class="w-full p-3 rounded-lg outline-none focus:border-indigo-500" placeholder="Enter current address">
+                </div>
+                <button onclick="handleRegister()" class="w-full bg-indigo-600 p-3 rounded-lg font-bold mt-4 btn-hover transition-all">Create Profile</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="form-login" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm mb-1">Your Wallet ID</label>
+                    <input type="text" id="login-id" class="w-full p-3 rounded-lg outline-none focus:border-indigo-500" placeholder="HKW-XXXXXX">
+                </div>
+                <p class="text-xs text-gray-500">Note: After this, you need to enter your Security Key.</p>
+                <button onclick="handleLoginStart()" class="w-full bg-indigo-600 p-3 rounded-lg font-bold mt-4 btn-hover transition-all">Proceed to Key</button>
+            </div>
+
+            <div class="mt-6 text-center border-t border-white/10 pt-4">
+                <button onclick="showAdminLogin()" class="text-sm text-gray-500 hover:text-indigo-400">Admin Control Panel</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- KEY LOCK SCREEN -->
+    <section id="page-lock" class="min-h-screen flex flex-col items-center justify-center p-4 hidden">
+        <div class="glass w-full max-w-md p-8 rounded-2xl text-center">
+            <div class="mb-6">
+                <i class="fas fa-lock text-5xl text-indigo-500"></i>
+            </div>
+            <h2 class="text-2xl font-bold mb-4">Security Validation</h2>
+            <p class="text-gray-400 mb-6">Enter the master security key</p>
+            <input type="password" id="login-key" class="w-full p-3 rounded-lg outline-none text-center text-xl tracking-widest mb-6" placeholder="ENTER KEY">
+            <button onclick="validateKey()" class="w-full bg-indigo-600 p-3 rounded-lg font-bold btn-hover transition-all">Unlock Dashboard</button>
+            <button onclick="goBack('register')" class="mt-4 text-gray-400 hover:text-white block w-full">Cancel</button>
+        </div>
+    </section>
+
+    <!-- USER DASHBOARD -->
+    <section id="page-dashboard" class="min-h-screen p-4 md:p-8 hidden">
+        <div class="max-w-4xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-2xl font-bold">Welcome, <span id="display-name" class="text-indigo-400">User</span></h2>
+                    <p class="text-gray-500 text-sm">Wallet ID: <span id="display-id" class="font-mono">---</span></p>
+                </div>
+                <button onclick="logout()" class="p-2 px-4 glass rounded-lg hover:bg-red-500/20 transition-all">Logout</button>
+            </div>
+
+            <!-- Virtual Debit Card -->
+            <div class="card-gradient w-full max-w-sm mx-auto h-56 rounded-2xl p-6 relative overflow-hidden mb-12">
+                <div class="flex justify-between items-start mb-8">
+                    <span class="font-bold text-xl italic">HK WALLET</span>
+                    <i class="fas fa-wifi text-2xl opacity-50 rotate-90"></i>
+                </div>
+                <div class="mb-4">
+                    <p class="text-xs opacity-80 uppercase tracking-widest mb-1">Available Balance</p>
+                    <h3 class="text-3xl font-bold font-mono">RS <span id="display-balance">0.00</span></h3>
+                </div>
+                <div class="flex justify-between items-end">
+                    <div class="font-mono tracking-widest">**** **** **** 5625</div>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/1280px-Mastercard-logo.svg.png" class="h-8" alt="logo">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <button onclick="handleWithdraw()" class="glass p-6 rounded-2xl text-center hover:bg-indigo-600/20 transition-all border-indigo-500/30">
+                    <i class="fas fa-arrow-up-from-bracket text-3xl mb-3 text-indigo-400"></i>
+                    <p class="font-semibold">Withdraw</p>
+                </button>
+                <div class="glass p-6 rounded-2xl text-center border-emerald-500/30">
+                    <i class="fas fa-shield-check text-3xl mb-3 text-emerald-400"></i>
+                    <p class="font-semibold">Secured Account</p>
+                </div>
+            </div>
+
+            <!-- Profile Info with Extra Details -->
+            <div class="glass p-6 rounded-2xl">
+                <h4 class="font-bold mb-4 border-b border-white/10 pb-2">Verified Profile Details</h4>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">Phone:</span>
+                        <span id="display-phone">---</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">NIC / ID:</span>
+                        <span id="display-nic">---</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-400">Address:</span>
+                        <span id="display-address" class="text-right ml-4">---</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-white/5">
+                        <span class="text-gray-400">Status:</span>
+                        <span class="text-emerald-400 font-bold uppercase">Active</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADMIN LOGIN -->
+    <section id="page-admin-login" class="min-h-screen flex flex-col items-center justify-center p-4 hidden">
+        <div class="glass w-full max-w-md p-8 rounded-2xl shadow-2xl border-red-500/20">
+            <h2 class="text-2xl font-bold text-center mb-8 text-red-500 uppercase tracking-widest">Admin Access</h2>
+            <div class="space-y-4">
+                <input type="password" id="admin-pass" class="w-full p-3 rounded-lg outline-none" placeholder="ADMIN PASSWORD">
+                <button onclick="validateAdmin()" class="w-full bg-red-600 p-3 rounded-lg font-bold btn-hover">Verify Identity</button>
+                <button onclick="goBack('register')" class="w-full text-gray-500 text-sm mt-2">Cancel</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+    <section id="page-admin-panel" class="min-h-screen p-4 md:p-8 hidden">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-bold text-red-500">ADMIN CONTROL CENTER</h2>
+                <button onclick="logout()" class="bg-red-600 px-4 py-2 rounded-lg">Exit Admin</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="md:col-span-2 glass p-6 rounded-2xl max-h-[600px] overflow-y-auto">
+                    <h3 class="font-bold mb-4 border-b border-white/10 pb-2">Registered Users Database</h3>
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="text-gray-400">
+                                <th class="pb-3">User Details</th>
+                                <th class="pb-3 text-right">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-user-list"></tbody>
+                    </table>
+                </div>
+
+                <div class="glass p-6 rounded-2xl h-fit">
+                    <h3 class="font-bold mb-4 border-b border-white/10 pb-2 text-indigo-400">Modify Balance</h3>
+                    <div class="space-y-4">
+                        <input type="text" id="edit-uid" class="w-full p-2 rounded text-sm" placeholder="Paste Wallet ID">
+                        <input type="number" id="edit-amount" class="w-full p-2 rounded text-sm" placeholder="Set New Amount (RS)">
+                        <button onclick="updateBalance()" class="w-full bg-indigo-600 p-2 rounded font-bold text-sm">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBLCwt82jDlcgDNb8U0hZZGTLNRIK-3g5U",
+            authDomain: "smart-bus-assistant-app.firebaseapp.com",
+            databaseURL: "https://smart-bus-assistant-app-default-rtdb.firebaseio.com",
+            projectId: "smart-bus-assistant-app",
+            storageBucket: "smart-bus-assistant-app.firebasestorage.app",
+            messagingSenderId: "790317290552",
+            appId: "1:790317290552:web:e009ca26b80b74896642cd",
+            measurementId: "G-J96YV0RPK2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let currentUser = null;
+        const ACCESS_KEY = "LOG56734562525";
+        const ADMIN_PASS = "SRIsampath123789@";
+
+        window.showToast = (msg, color = 'bg-indigo-600') => {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.className = `fixed top-5 right-5 z-50 px-6 py-3 rounded-lg shadow-xl text-white ${color}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        };
+
+        window.switchPage = (pageId) => {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+        };
+
+        window.goBack = (page) => switchPage(page);
+
+        window.toggleAuthMode = (mode) => {
+            const btnReg = document.getElementById('tab-reg');
+            const btnLogin = document.getElementById('tab-login');
+            const formReg = document.getElementById('form-register');
+            const formLogin = document.getElementById('form-login');
+
+            if(mode === 'reg') {
+                btnReg.classList.add('bg-indigo-600');
+                btnLogin.classList.remove('bg-indigo-600');
+                formReg.classList.remove('hidden');
+                formLogin.classList.add('hidden');
+            } else {
+                btnLogin.classList.add('bg-indigo-600');
+                btnReg.classList.remove('bg-indigo-600');
+                formLogin.classList.remove('hidden');
+                formReg.classList.add('hidden');
+            }
+        };
+
+        // NEW: HANDLE LOGIN START
+        window.handleLoginStart = () => {
+            const id = document.getElementById('login-id').value.trim();
+            if(!id) return showToast("Please enter your Wallet ID", "bg-red-600");
+
+            get(ref(db, 'users/' + id)).then((snapshot) => {
+                if (snapshot.exists()) {
+                    currentUser = snapshot.val();
+                    switchPage('lock');
+                } else {
+                    showToast("Wallet ID not found!", "bg-red-600");
+                }
+            }).catch(() => showToast("Error connecting to database", "bg-red-600"));
+        };
+
+        window.handleRegister = () => {
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const nic = document.getElementById('reg-nic').value.trim();
+            const address = document.getElementById('reg-address').value.trim();
+
+            if (!name || !phone || !nic || !address) {
+                showToast("Please fill all details", "bg-red-600");
+                return;
+            }
+
+            const userId = "HKW-" + Math.floor(100000 + Math.random() * 900000);
+            const userData = { 
+                uid: userId, 
+                name: name, 
+                phone: phone, 
+                nic: nic,
+                address: address,
+                balance: 0, 
+                regDate: new Date().toISOString() 
+            };
+
+            set(ref(db, 'users/' + userId), userData)
+                .then(() => {
+                    currentUser = userData;
+                    showToast("Account Created! Your ID is: " + userId);
+                    switchPage('lock');
+                })
+                .catch(err => {
+                    console.error(err);
+                    showToast("Error: Permission Denied in Database", "bg-red-600");
+                });
+        };
+
+        window.validateKey = () => {
+            if (document.getElementById('login-key').value === ACCESS_KEY) {
+                loadUserDashboard();
+            } else {
+                showToast("Invalid Security Key", "bg-red-600");
+            }
+        };
+
+        const loadUserDashboard = () => {
+            if (!currentUser) return;
+            onValue(ref(db, 'users/' + currentUser.uid), (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    currentUser = data; // Update local state
+                    document.getElementById('display-name').innerText = data.name;
+                    document.getElementById('display-id').innerText = data.uid;
+                    document.getElementById('display-balance').innerText = parseFloat(data.balance).toFixed(2);
+                    document.getElementById('display-phone').innerText = data.phone;
+                    document.getElementById('display-nic').innerText = data.nic;
+                    document.getElementById('display-address').innerText = data.address;
+                    switchPage('dashboard');
+                }
+            });
+        };
+
+        window.handleWithdraw = () => {
+            const balance = document.getElementById('display-balance').innerText;
+            // IMPROVED: Now sends ALL details to WhatsApp
+            const message = `*HK WALLET WITHDRAWAL REQUEST*%0A%0A` +
+                            `ID: ${currentUser.uid}%0A` +
+                            `Name: ${currentUser.name}%0A` +
+                            `Phone: ${currentUser.phone}%0A` +
+                            `NIC: ${currentUser.nic}%0A` +
+                            `Address: ${currentUser.address}%0A%0A` +
+                            `*WITHDRAWAL BALANCE: RS ${balance}*`;
+            
+            window.open(`https://wa.me/94740104731?text=${message}`, '_blank');
+        };
+
+        window.showAdminLogin = () => switchPage('admin-login');
+
+        window.validateAdmin = () => {
+            if (document.getElementById('admin-pass').value === ADMIN_PASS) {
+                loadAdminPanel();
+            } else {
+                showToast("Admin Password Incorrect", "bg-red-600");
+            }
+        };
+
+        const loadAdminPanel = () => {
+            switchPage('admin-panel');
+            onValue(ref(db, 'users'), (snapshot) => {
+                const listEl = document.getElementById('admin-user-list');
+                listEl.innerHTML = "";
+                const data = snapshot.val();
+                if (data) {
+                    Object.keys(data).forEach(key => {
+                        const user = data[key];
+                        const row = document.createElement('tr');
+                        row.className = "border-b border-white/5 hover:bg-white/5 cursor-pointer";
+                        row.onclick = () => document.getElementById('edit-uid').value = user.uid;
+                        row.innerHTML = `
+                            <td class="py-4">
+                                <p class="font-bold text-indigo-400">${user.uid}</p>
+                                <p class="text-xs text-white">${user.name}</p>
+                                <p class="text-[10px] text-gray-400">${user.phone} | NIC: ${user.nic}</p>
+                            </td>
+                            <td class="py-4 text-right font-mono text-emerald-400">RS ${parseFloat(user.balance).toFixed(2)}</td>
+                        `;
+                        listEl.appendChild(row);
+                    });
+                }
+            });
+        };
+
+        window.updateBalance = () => {
+            const uid = document.getElementById('edit-uid').value.trim();
+            const amount = document.getElementById('edit-amount').value;
+            if (!uid || amount === "") return showToast("Required fields missing", "bg-red-600");
+
+            update(ref(db, 'users/' + uid), { balance: parseFloat(amount) })
+                .then(() => {
+                    showToast("Balance Updated Successfully!");
+                    document.getElementById('edit-amount').value = "";
+                }).catch(() => showToast("Update Failed: Check Database Rules", "bg-red-600"));
+        };
+
+        window.logout = () => location.reload();
+    </script>
+</body>
+</html>
